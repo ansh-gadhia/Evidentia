@@ -22,7 +22,7 @@ dependencies = [
     "pefile==2024.8.26",        # PE structure, imphash, imports/overlay/resources
     "pyelftools==0.31",         # ELF headers/sections/segments/symbols
     "python-magic==0.4.27",     # libmagic content type (needs libmagic1 in the image)
-    "ppdeep==20200505",         # pure-Python ssdeep-compatible fuzzy hash (no native build)
+    "ppdeep==20260221",         # pure-Python ssdeep-compatible fuzzy hash (no native build)
     "oletools==0.60.2",         # OLE/OOXML macro + DDE analysis
     # volatility3 is installed in the image (pip) so its plugins resolve at runtime.
 ]
