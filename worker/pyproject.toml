@@ -41,7 +41,7 @@ dev = [
 #   python-tlsh — TLSH similarity hash (needs a C++ compiler)
 #   ssdeep      — native ssdeep binding (needs libfuzzy-dev + a compiler)
 malware-extra = [
-    "flare-capa==7.4.0",
+    "flare-capa==10.0.0",
     "python-tlsh==4.5.0",
     "ssdeep==3.4",
 ]
