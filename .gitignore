@@ -1,0 +1,77 @@
+# ──────────────────────────────────────────────────────────────────────────
+# Evidentia — root .gitignore
+# ──────────────────────────────────────────────────────────────────────────
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+.secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+dist/
+build/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editor / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# Docker / runtime volumes
+docker/data/
+*.log
+logs/
+
+# Evidence & forensic working data — MUST NEVER be committed
+storage/
+evidence/
+case_data/
+*.E01
+*.raw
+*.dd
+*.vmdk
+*.vhd
+*.mem
+*.dmp
+*.pcap
+*.pcapng
+
+# Build / OVA artifacts
+infrastructure/ova/output/
+*.ova
+*.ovf
+*.vmdk.gz
+packer_cache/
+
+# MkDocs
+site/

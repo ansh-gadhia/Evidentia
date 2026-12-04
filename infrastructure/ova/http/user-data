@@ -1,0 +1,26 @@
+#cloud-config
+# Ubuntu 24.04 autoinstall for the Evidentia build VM. Build-time credentials only;
+# the first-boot script rotates secrets and disables password SSH on the appliance.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  ssh:
+    install-server: true
+    allow-pw: true
+  identity:
+    hostname: evidentia
+    username: evidentia
+    # password: "evidentia-build-only" (hash). Replace before any real build.
+    password: "$6$rounds=4096$evidentiabuild$0N9Xb6X0build.only.placeholder.hash"
+  storage:
+    layout:
+      name: lvm
+  packages:
+    - openssh-server
+    - ca-certificates
+    - curl
+    - gnupg
+  late-commands:
+    - echo 'evidentia ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/evidentia

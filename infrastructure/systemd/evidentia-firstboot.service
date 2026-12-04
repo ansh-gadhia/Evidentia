@@ -1,0 +1,16 @@
+[Unit]
+Description=Evidentia first-boot initialization (secrets, TLS, seed)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=!/opt/evidentia/.firstboot-done
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/evidentia
+ExecStart=/opt/evidentia/evidentia-firstboot.sh
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

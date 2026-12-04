@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Path filtering: skip language jobs when unaffected ──────────────────────
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.f.outputs.backend }}
+      worker: ${{ steps.f.outputs.worker }}
+      frontend: ${{ steps.f.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            worker:
+              - 'worker/**'
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+
+  backend:
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: evidentia
+          POSTGRES_PASSWORD: evidentia
+          POSTGRES_DB: evidentia
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U evidentia" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-retries 5
+    env:
+      POSTGRES_HOST: localhost
+      REDIS_HOST: localhost
+      REDIS_PASSWORD: ""
+      SECRET_KEY: ci-secret-key-not-for-production
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check app
+      - name: Format check (black)
+        run: black --check app
+      - name: Type check (mypy)
+        run: mypy app
+      - name: Migrate
+        run: alembic upgrade head
+      - name: Test
+        run: pytest -q --cov=app --cov-report=term-missing
+
+  worker:
+    needs: changes
+    if: ${{ needs.changes.outputs.worker == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install (backend reused by worker)
+        run: |
+          pip install -e ./backend
+          pip install -e "./worker[dev]"
+      - name: Lint (ruff)
+        run: cd worker && ruff check .
+      - name: Format check (black)
+        run: cd worker && black --check .
+      - name: Test (hermetic — no forensic binaries)
+        run: cd worker && pytest -q
+
+  frontend:
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci || npm install
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test -- --run
+      - run: npm run build

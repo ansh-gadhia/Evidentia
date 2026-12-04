@@ -1,0 +1,81 @@
+[project]
+name = "evidentia-worker"
+version = "0.1.0"
+description = "Evidentia — Celery worker & forensic analyzer adapters"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "celery[redis]>=5.4",
+    "redis>=5.2",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "structlog>=24.4",
+    "yara-python>=4.5",
+    "jinja2>=3.1",
+    "weasyprint>=62.0",
+    # ── Static malware-analysis engine (malware/) ─────────────────────────────
+    # Exact-pinned like the rest of the forensic toolchain: a parser version change
+    # alters results, and pins keep the image reproducible (see volatility3 note).
+    # All pure-Python (no native parser fed hostile input).
+    "pefile==2024.8.26",        # PE structure, imphash, imports/overlay/resources
+    "pyelftools==0.31",         # ELF headers/sections/segments/symbols
+    "python-magic==0.4.27",     # libmagic content type (needs libmagic1 in the image)
+    "ppdeep==20200505",         # pure-Python ssdeep-compatible fuzzy hash (no native build)
+    "oletools==0.60.2",         # OLE/OOXML macro + DDE analysis
+    # volatility3 is installed in the image (pip) so its plugins resolve at runtime.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "black>=24.10",
+    "mypy>=1.13",
+]
+# Heavier / system-dependent malware extras, opt-in (not in the default image).
+# All need a C/C++ toolchain and/or system libraries, so they are kept out of the
+# default slim image; the engine import-guards each, so absence degrades gracefully.
+#   flare-capa  — capability detection -> MITRE ATT&CK (large dependency tree)
+#   python-tlsh — TLSH similarity hash (needs a C++ compiler)
+#   ssdeep      — native ssdeep binding (needs libfuzzy-dev + a compiler)
+malware-extra = [
+    "flare-capa==7.4.0",
+    "python-tlsh==4.5.0",
+    "ssdeep==3.4",
+]
+
+[project.scripts]
+evidentia-malscan = "malware.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Flat layout: list packages/modules explicitly so editable installs don't fail
+# on multi-top-level auto-discovery.
+[tool.setuptools]
+packages = ["tasks", "analyzers", "reporting", "malware", "malware.parsers"]
+py-modules = ["celery_app", "db", "results"]
+
+[tool.setuptools.package-data]
+malware = ["rules/*.yar"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "S", "ASYNC"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.black]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

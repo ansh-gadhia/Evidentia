@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{{ report.title }}</title>
+<style>
+  @page { size: A4; margin: 22mm 18mm; @bottom-center { content: "Evidentia — The Forensics Suite · by Virtual Galaxy · page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; } }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; color: #0f172a; font-size: 10.5pt; line-height: 1.5; }
+  h1 { font-size: 22pt; margin: 0 0 2pt; color: #1e1b4b; }
+  h2 { font-size: 14pt; margin: 22pt 0 6pt; border-bottom: 2px solid #6366f1; padding-bottom: 3pt; color: #312e81; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  .cover { text-align: center; padding-top: 60pt; }
+  .brand { color: #6366f1; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-size: 9pt; }
+  .muted { color: #64748b; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0; table-layout: fixed; }
+  th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid #e2e8f0; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+  th { background: #f1f5f9; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4px; color: #475569; }
+  code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; word-break: break-all; overflow-wrap: anywhere; }
+  .pill { display: inline-block; padding: 1pt 6pt; border-radius: 8pt; font-size: 8pt; font-weight: 700; text-transform: uppercase; }
+  .sev-critical { background:#fee2e2; color:#991b1b; }
+  .sev-high     { background:#ffedd5; color:#9a3412; }
+  .sev-medium   { background:#fef9c3; color:#854d0e; }
+  .sev-low      { background:#dcfce7; color:#166534; }
+  .sev-info     { background:#e2e8f0; color:#334155; }
+  .ok  { color:#166534; font-weight:700; }
+  .bad { color:#991b1b; font-weight:700; }
+  .summary-grid { display:flex; gap:10pt; margin:8pt 0; }
+  .summary-card { flex:1; border:1px solid #e2e8f0; border-radius:6pt; padding:8pt; text-align:center; }
+  .summary-card .n { font-size:18pt; font-weight:700; color:#312e81; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ── Cover ─────────────────────────────────────────────────────────────── -->
+<section class="cover">
+  <div class="brand">Evidentia — The Forensics Suite</div>
+  <h1>{{ report.title }}</h1>
+  <p class="muted">{{ case.number }} · {{ case.title }}</p>
+  <p class="muted">Classification: {{ case.classification or "Unclassified" }}</p>
+  <p class="muted">Generated {{ report.generated_at }}{% if report.generated_by %} by {{ report.generated_by }}{% endif %}</p>
+  <p class="muted" style="margin-top:40pt; font-size:8pt;">Prepared with Evidentia by Virtual Galaxy</p>
+</section>
+
+<!-- ── Executive Summary ─────────────────────────────────────────────────── -->
+{% if "executive_summary" in report.sections %}
+<section class="pagebreak">
+  <h2>Executive Summary</h2>
+  <p>
+    This report documents the forensic analysis of case <strong>{{ case.number }}</strong>
+    ({{ case.title }}). The investigation examined {{ stats.evidence_count }} evidence
+    item(s) and produced {{ stats.finding_count }} finding(s) and
+    {{ stats.indicator_count }} indicator(s) of compromise.
+  </p>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="n">{{ stats.evidence_count }}</div><div class="muted">Evidence</div></div>
+    <div class="summary-card"><div class="n">{{ stats.finding_count }}</div><div class="muted">Findings</div></div>
+    <div class="summary-card"><div class="n">{{ stats.indicator_count }}</div><div class="muted">Indicators</div></div>
+    <div class="summary-card"><div class="n">{{ severity_counts.get("critical",0) + severity_counts.get("high",0) }}</div><div class="muted">High / Critical</div></div>
+  </div>
+  {% if case.description %}<h3>Case background</h3><p>{{ case.description }}</p>{% endif %}
+</section>
+{% endif %}
+
+<!-- ── Evidence ──────────────────────────────────────────────────────────── -->
+{% if "evidence" in report.sections %}
+<section>
+  <h2>Evidence</h2>
+  <table>
+    <colgroup><col style="width:18%"><col style="width:16%"><col style="width:13%"><col style="width:37%"><col style="width:16%"></colgroup>
+    <thead><tr><th>Label</th><th>Type</th><th>Size</th><th>SHA-256</th><th>Custody</th></tr></thead>
+    <tbody>
+    {% for e in evidence %}
+      <tr>
+        <td>{{ e.label }}</td>
+        <td>{{ e.type }} / {{ e.format }}</td>
+        <td>{{ e.size_bytes }} B</td>
+        <td class="mono">{{ e.sha256 or "—" }}</td>
+        <td>{% if e.custody_intact %}<span class="ok">INTACT</span>{% else %}<span class="bad">BROKEN</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No evidence recorded.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<!-- ── Timeline ──────────────────────────────────────────────────────────── -->
+{% if "timeline" in report.sections and timeline %}
+<section>
+  <h2>Timeline</h2>
+  <table>
+    <thead><tr><th>Timestamp</th><th>Source</th><th>Event</th><th>Severity</th></tr></thead>
+    <tbody>
+    {% for t in timeline %}
+      <tr>
+        <td class="mono">{{ t.timestamp }}</td>
+        <td>{{ t.source }}</td>
+        <td>{{ t.title }}</td>
+        <td><span class="pill sev-{{ t.severity }}">{{ t.severity }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<!-- ── Findings ──────────────────────────────────────────────────────────── -->
+{% if "findings" in report.sections %}
+<section>
+  <h2>Findings</h2>
+  {% for f in findings %}
+    <h3>{{ f.title }} <span class="pill sev-{{ f.severity }}">{{ f.severity }}</span></h3>
+    <p class="muted">{{ f.category }}</p>
+    {% if f.description %}<p>{{ f.description }}</p>{% endif %}
+  {% else %}
+    <p class="muted">No findings selected.</p>
+  {% endfor %}
+</section>
+{% endif %}
+
+<!-- ── Malware analysis ──────────────────────────────────────────────────── -->
+{% if malware_scans %}
+{% set band_cls = {"malicious": "critical", "suspicious": "high", "low": "medium", "clean": "low"} %}
+<section>
+  <h2>Malware Analysis</h2>
+  <p class="muted">
+    {{ malware_scans | length }} file(s) from this case were submitted to static
+    malware analysis. Indicators below are defanged. Files were inspected statically and never executed.
+  </p>
+  <table>
+    <colgroup><col style="width:30%"><col style="width:14%"><col style="width:12%"><col style="width:18%"><col style="width:10%"><col style="width:16%"></colgroup>
+    <thead><tr><th>File</th><th>Origin</th><th>Format</th><th>Risk</th><th>YARA</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for s in malware_scans %}
+      <tr>
+        <td>{{ s.filename }}{% if s.sha256 %}<br><span class="mono" style="font-size:7.5pt;color:#64748b;">{{ s.sha256 }}</span>{% endif %}</td>
+        <td>{{ s.source_ref or s.source }}</td>
+        <td class="mono">{{ s.detected_format or "—" }}</td>
+        <td>
+          {% if s.risk_band %}<span class="pill sev-{{ band_cls.get(s.risk_band, "info") }}">{{ s.risk_band }}</span>{% endif %}
+          {% if s.risk_score is not none %} {{ s.risk_score }}/100{% endif %}
+        </td>
+        <td>{{ s.yara_count }}</td>
+        <td>{{ s.status }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% for s in malware_scans %}
+    {% if s.top_signals or s.yara_rules or s.iocs or s.error %}
+    <h3>{{ s.filename }}
+      {% if s.risk_band %}<span class="pill sev-{{ band_cls.get(s.risk_band, "info") }}">{{ s.risk_band }}{% if s.risk_score is not none %} · {{ s.risk_score }}/100{% endif %}</span>{% endif %}
+    </h3>
+    {% if s.error %}<p class="bad">Analysis error: {{ s.error }}</p>{% endif %}
+    {% if s.yara_rules %}<p><strong>YARA:</strong> {{ s.yara_rules | join(", ") }}</p>{% endif %}
+    {% if s.top_signals %}
+      <p><strong>Risk signals:</strong></p>
+      <ul style="margin:2pt 0 6pt 14pt;">{% for r in s.top_signals %}<li>{{ r }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if s.iocs %}<p><strong>Indicators (defanged):</strong> <span class="mono">{{ s.iocs | join(" · ") }}</span></p>{% endif %}
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+<!-- ── Indicators ────────────────────────────────────────────────────────── -->
+{% if "indicators" in report.sections %}
+<section>
+  <h2>Indicators of Compromise</h2>
+  <table>
+    <thead><tr><th>Type</th><th>Value</th><th>Confidence</th></tr></thead>
+    <tbody>
+    {% for i in indicators %}
+      <tr><td>{{ i.type }}</td><td class="mono">{{ i.value }}</td><td>{{ "%.0f"|format(i.confidence * 100) }}%</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No indicators extracted.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<!-- ── Appendices ────────────────────────────────────────────────────────── -->
+{% if "appendices" in report.sections %}
+<section class="pagebreak">
+  <h2>Appendix A — Methodology &amp; Tooling</h2>
+  <p>Analysis was performed with Evidentia (The Forensics Suite) using:
+     The Sleuth Kit (disk), Volatility 3 (memory), TShark (network), and YARA
+     (signature matching). Original evidence was hashed on ingest (MD5/SHA-1/SHA-256)
+     and mounted read-only; all analysis ran on isolated workers. The chain of
+     custody for each item is recorded in a tamper-evident, hash-linked ledger.</p>
+  <h3>Custody verification</h3>
+  <table>
+    <colgroup><col style="width:26%"><col style="width:52%"><col style="width:22%"></colgroup>
+    <thead><tr><th>Evidence</th><th>SHA-256</th><th>Chain status</th></tr></thead>
+    <tbody>
+    {% for e in evidence %}
+      <tr><td>{{ e.label }}</td><td class="mono">{{ e.sha256 or "—" }}</td>
+          <td>{% if e.custody_intact %}<span class="ok">Verified</span>{% else %}<span class="bad">Tampered</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+</body>
+</html>

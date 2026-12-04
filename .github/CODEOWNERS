@@ -1,0 +1,11 @@
+# Default owners for everything.
+*                     @virtual-galaxy/maintainers
+
+# Security-sensitive areas require security review.
+/backend/app/core/security.py     @virtual-galaxy/security
+/backend/app/api/v1/endpoints/auth.py  @virtual-galaxy/security
+/backend/app/api/v1/endpoints/evidence.py  @virtual-galaxy/security
+/worker/analyzers/                 @virtual-galaxy/security
+/docs/SecurityGuide.md             @virtual-galaxy/security
+/infrastructure/                   @virtual-galaxy/platform
+/.github/workflows/                @virtual-galaxy/platform

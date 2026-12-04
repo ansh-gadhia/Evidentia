@@ -1,0 +1,54 @@
+site_name: Evidentia — The Forensics Suite
+site_description: Documentation for Evidentia, the Digital Forensics & Incident Response suite by Virtual Galaxy
+site_author: Virtual Galaxy
+repo_url: https://github.com/virtual-galaxy/evidentia
+repo_name: virtual-galaxy/evidentia
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Architecture: Architecture.md
+  - API Reference: API.md
+  - Developer Guide: DeveloperGuide.md
+  - Deployment Guide: DeploymentGuide.md
+  - Security Guide: SecurityGuide.md
+  - Implementation Roadmap: ImplementationRoadmap.md

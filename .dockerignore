@@ -1,0 +1,28 @@
+# Build context hygiene for repo-root builds (e.g. the worker image).
+.git
+.github
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/node_modules
+frontend/dist
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+# Stale setuptools build output must never be shipped — pip reuses build/lib,
+# baking an OLD copy of the backend into the worker image (missing new modules).
+**/build
+**/*.egg-info
+docs
+site
+infrastructure/ova/output
+storage
+**/*.E01
+**/*.raw
+**/*.pcap
+**/*.pcapng
+**/*.mem
+.env
+.env.*
+!.env.example

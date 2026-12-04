@@ -1,0 +1,77 @@
+# ════════════════════════════════════════════════════════════════════════════
+# Evidentia — production overrides
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Layers on top of docker-compose.yml: removes dev mounts/reload, adds TLS,
+# resource limits, multiple workers, and tighter restart policy.
+# ════════════════════════════════════════════════════════════════════════════
+services:
+  nginx:
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - frontend_dist:/usr/share/nginx/html:ro
+      - ./infrastructure/tls:/etc/nginx/tls:ro
+    restart: always
+
+  api:
+    build:
+      context: ./backend
+    volumes:
+      # No source bind-mount in prod; code is baked into the image.
+      # RW: the API writes the original during chunked upload (ingest).
+      - evidence:/data/storage/evidence
+      - artifacts:/data/storage/artifacts
+      - reports:/data/storage/reports
+    command: ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker",
+              "--bind", "0.0.0.0:8000", "--workers", "${API_WORKERS:-4}",
+              "--access-logfile", "-", "--error-logfile", "-"]
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 2G}
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: always
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    volumes:
+      - evidence:/data/storage/evidence:ro
+      - artifacts:/data/storage/artifacts
+      - reports:/data/storage/reports
+      - yara_rules:/data/storage/yara-rules
+    command: ["celery", "-A", "celery_app.celery", "worker", "--loglevel=warning", "--concurrency=4"]
+    deploy:
+      resources:
+        limits: {cpus: "4.0", memory: 8G}
+    # Forensic isolation: no egress network (see networks below), drop caps.
+    networks: [internal]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    restart: always
+
+  beat:
+    restart: always
+
+  postgres:
+    networks: [internal]
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 2G}
+    restart: always
+
+  redis:
+    networks: [internal]
+    restart: always
+
+  flower:
+    profiles: ["observability"]
+
+networks:
+  # `internal: true` denies egress to the internet for attached services.
+  internal:
+    internal: true
+  default: {}
